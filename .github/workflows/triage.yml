@@ -1,0 +1,66 @@
+# .github/workflows/triage.yml
+name: Feedback Triage
+
+on:
+  issues:
+    types: [opened]
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Label, assign, comment, and move issues
+        uses: actions/github-script@v6
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const issue = context.payload.issue;
+            const title = issue.title.toLowerCase();
+            const body = issue.body.toLowerCase();
+
+            // 1️⃣ Determine label
+            let label = null;
+            if (title.includes('[bug]') || body.includes('steps to reproduce')) {
+              label = 'bug';
+            } else if (title.includes('[feature]') || body.includes('feature')) {
+              label = 'enhancement';
+            } else if (title.includes('[feedback]') || body.includes('feedback')) {
+              label = 'feedback';
+            }
+
+            // Apply label
+            if (label) {
+              await github.issues.addLabels({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: issue.number,
+                labels: [label],
+              });
+            }
+
+            // 2️⃣ Assign default user (replace with your GitHub username or team)
+            const assignee = 'YOUR_GITHUB_USERNAME';
+            await github.issues.addAssignees({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              assignees: [assignee],
+            });
+
+            // 3️⃣ Add thank-you comment
+            await github.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              body: `Thanks for your feedback! We appreciate you taking the time to help improve Velocity CI. 🚀`
+            });
+
+            // 4️⃣ Optional: Move issue to a GitHub Project column (Projects v2)
+            // Note: Replace `PROJECT_NUMBER` and `COLUMN_NODE_ID` with actual values
+            /*
+            await github.projects.updateCard({
+              card_id: COLUMN_NODE_ID,
+              position: 'top'
+            });
+            */
